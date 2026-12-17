@@ -6,6 +6,25 @@
 
 ---
 
+## 快速开始
+
+```powershell
+# 1. 装 PowerShell 7（已装可跳过）
+winget install --id Microsoft.PowerShell --source winget
+
+# 2. 下载 Releases 里的 move-workspace-skill-v1.0.0.zip 并解压，
+#    把 move-workspace 文件夹放进：
+#    %USERPROFILE%\.dsh\skills\
+
+# 3. 重启 DSH，输入 /move-workspace
+```
+
+**必须用 PowerShell 7（`pwsh`）**，系统自带的 5.1 跑不了，原因见下方「安装」末节。
+
+详细步骤、三种安装方式见 [安装](#安装)；脚本清单见 [脚本清单](#脚本清单)；测试清单见 [docs/TESTING.md](docs/TESTING.md)。
+
+---
+
 ## 为什么需要这个 skill
 
 DSH（DeepSeek Harness）**没有"修改工作区路径"的按钮**。你在资源管理器里把项目文件夹拖到别处，会出现三个后果：
@@ -42,15 +61,63 @@ DSH（DeepSeek Harness）**没有"修改工作区路径"的按钮**。你在资�
 
 ## 安装
 
-### DeepSeek Harness
+### 方式一：下载压缩包（最快）
 
-把 `skills/move-workspace/` 整个目录复制到：
+1. 打开 [Releases](https://github.com/Eureka0721/dsh-move-workspace/releases) 页面，在最新版本下面下载 `move-workspace-skill-v1.0.0.zip`
+2. 解压，你会得到一个 `move-workspace` 文件夹（里面有 `SKILL.md`、`scripts/`、`references/`）
+3. 把整个 `move-workspace` 文件夹复制到：
 
+   ```
+   %USERPROFILE%\.dsh\skills\
+   ```
+
+   最终路径应该是 `%USERPROFILE%\.dsh\skills\move-workspace\SKILL.md`。
+   `%USERPROFILE%` 通常就是 `C:\Users\你的用户名`，直接在资源管理器地址栏里粘贴这个路径就能打开。
+
+4. 重启 DSH。
+
+### 方式二：clone 仓库
+
+```powershell
+git clone https://github.com/Eureka0721/dsh-move-workspace.git
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.dsh\skills" | Out-Null
+Copy-Item .\dsh-move-workspace\skills\move-workspace "$env:USERPROFILE\.dsh\skills\" -Recurse
 ```
-%USERPROFILE%\.dsh\skills\move-workspace\
+
+### 方式三：只想要脚本，手动放
+
+把仓库里的 `skills\move-workspace\` 整个目录复制到 `%USERPROFILE%\.dsh\skills\move-workspace\` 即可。目录名**必须是 `move-workspace`**，要和 `SKILL.md` 里的 `name` 一致。
+
+### 装完怎么确认
+
+在 DSH 里输入 `/move-workspace`（打斜杠会弹出建议列表，能看到它）。能列出来就说明装好了。
+
+也可以直接验证脚本能不能跑：
+
+```powershell
+pwsh -File "$env:USERPROFILE\.dsh\skills\move-workspace\scripts\inspect.ps1"
 ```
 
-重启 DSH，用 `/move-workspace` 手动调用（见下方"为什么不让模型自动调用"）。
+正常会打印工作区、会话、帧数和问题清单。
+
+### ⚠️ 必须用 PowerShell 7，不能用系统自带的 Windows PowerShell 5.1
+
+Win11 / Win10 自带的 `powershell.exe` 是 **5.1**，跑这套脚本会**直接失败**，有两个原因：
+
+1. **中文乱码导致语法错误**：脚本是无 BOM 的 UTF-8，5.1 默认按系统 ANSI 代码页读取，中文全变乱码，解析直接报 `Missing closing '}'` 之类。
+2. **拿不到子进程退出码**：即使给文件补上 BOM，5.1 的 `Start-Process -PassThru` 返回对象上 `ExitCode` 是空的，脚本无法判断成功还是失败。
+
+**请安装并使用 PowerShell 7**（命令是 `pwsh`，不是 `powershell`）：
+
+```powershell
+# 检查有没有装
+Get-Command pwsh
+
+# 没装的话用 winget 装（Windows 10 1809+ / Windows 11 自带 winget）
+winget install --id Microsoft.PowerShell --source winget
+```
+
+装好后**打开 "PowerShell 7" 开始菜单项**，或者在任何终端里敲 `pwsh` 再执行命令。SKILL.md 里所有命令都是 `pwsh -File ...`。
 
 ### 其他 Agent Skills 客户端
 
@@ -114,6 +181,7 @@ skill 内部是 9 步流程（步骤 0–8），全程先预览、后执行：
 ## 适用范围与限制
 
 - **仅 Windows + PowerShell 7**（`pwsh`）。路径编码、进程名、目录 fsync 行为都是 Windows 语义。
+  - 系统自带的 Windows PowerShell 5.1 **不能用**：无 BOM 的 UTF-8 会被当 ANSI 读成乱码；且其 `Start-Process -PassThru` 取不到子进程 `ExitCode`。详见[安装](#安装)末节。
 - 只支持 **zstd 多帧**格式的会话日志；未压缩 `.jsonl` 会直接报错退出。
 - `references/format.md` 里的格式说明以 **DSH 0.3.0-rc.3** 实测为准，DSH 升级后请对照安装目录里的源码复核。
 - **目录 fsync 在 Windows 上做不到**：`fs.fsyncSync(目录)` 返回 `EPERM`。脚本只对文件本身 fsync，目录层面尽力而为（POSIX 上才生效）。
