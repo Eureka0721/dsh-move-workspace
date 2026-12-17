@@ -1,0 +1,4 @@
+interface:
+  display_name: "Move DSH Workspace"
+  short_description: "把 DSH 工作区连同会话历史搬到新目录，不破坏会话日志"
+  default_prompt: "帮我把这个 DSH 工作区搬到新目录，会话要跟着走："
